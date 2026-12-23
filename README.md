@@ -43,7 +43,7 @@ Then ask something like "summarize this video" with a link.
 npm install
 npm test
 npm run test:live
-npm run build
+npm run compile
 ```
 
-Commit `dist` after a build. Installing from GitHub uses those files as they are.
+Commit `dist` after compiling. Installing from GitHub uses those files as they are. Don't name a script `build`, because it breaks `npm install -g` from GitHub.

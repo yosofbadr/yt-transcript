@@ -17,10 +17,10 @@
     "skills"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "compile": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "format": "prettier --write .",
-    "lint": "prettier --check . && npm run build && git diff --exit-code --stat dist",
+    "lint": "prettier --check . && npm run compile && git diff --exit-code --stat dist",
     "test": "node --test test/*.test.ts",
     "test:live": "node --test test/live.ts"
   },
