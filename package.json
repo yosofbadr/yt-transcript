@@ -18,10 +18,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build",
     "typecheck": "tsc",
     "format": "prettier --write .",
-    "lint": "prettier --check .",
+    "lint": "prettier --check . && npm run build && git diff --exit-code --stat dist",
     "test": "node --test test/*.test.ts",
     "test:live": "node --test test/live.ts"
   },

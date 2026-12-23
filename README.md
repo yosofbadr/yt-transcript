@@ -43,4 +43,7 @@ Then ask something like "summarize this video" with a link.
 npm install
 npm test
 npm run test:live
+npm run build
 ```
+
+Commit `dist` after a build. Installing from GitHub uses those files as they are.
