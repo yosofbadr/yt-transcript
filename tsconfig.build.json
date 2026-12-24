@@ -1,3 +1,4 @@
+// Run by `npm run compile`. Do not name that script `build`: it breaks `npm install -g` from GitHub.
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
