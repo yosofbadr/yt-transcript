@@ -4,8 +4,14 @@ import { z } from "zod";
 import { between, clock, firstPart, format, formatMatches, getTranscript, parseTime } from "./transcript.js";
 // About 12,000 tokens of English. Claude Code refuses tool results over 25,000 tokens.
 const MAX_LENGTH = 50_000;
+// Apps that show an icon for each server load it from here.
+const LOGO = "https://raw.githubusercontent.com/yosofbadr/yt-transcript/main/assets/logo.png";
 export function createServer() {
-    const server = new McpServer({ name: "yt-transcript", version: "0.1.0" });
+    const server = new McpServer({
+        name: "yt-transcript",
+        version: "0.1.0",
+        icons: [{ src: LOGO, mimeType: "image/png", sizes: ["512x512"] }],
+    });
     server.registerTool("get_youtube_transcript", {
         title: "Get YouTube transcript",
         description: "Get what is said in a YouTube video, with its title, channel and caption languages. " +

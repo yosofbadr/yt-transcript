@@ -1,3 +1,5 @@
+<img src="assets/logo.png" width="96" alt="A red television with a play button on its screen, printing a transcript">
+
 # yt-transcript
 
 Get the transcript of a YouTube video, for you or your AI agent. No account or API key needed.
