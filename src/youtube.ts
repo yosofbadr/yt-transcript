@@ -1,5 +1,5 @@
 // Reads video details and transcripts from the requests YouTube's own app and website make.
-// Copied from the raycast-youtube-transcript repo, which leaves out the backup routes. Make other fixes in both places.
+// raycast/src/youtube.ts is a copy of this file without the backup routes. Make other fixes in both places.
 
 export type Track = { id: string; language: string; name: string; generated: boolean };
 export type Segment = { start: number; end: number; text: string };

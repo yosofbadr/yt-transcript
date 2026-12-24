@@ -43,12 +43,17 @@ Then send your agent a link and ask for a summary.
 - YouTube doesn't officially support this, so it could stop working.
 - YouTube may block you for a while if you request too many videos.
 
+## Raycast
+
+The same transcripts in Raycast, to read, search and copy. The extension is in [raycast/](raycast/README.md).
+
 ## Development
 
+Install [just](https://github.com/casey/just), then:
+
 ```bash
-npm install
-npm test
-npm run compile
+just setup
+just check
 ```
 
-Commit `dist` after compiling, because installs from GitHub use it.
+Run `just` to list the other recipes. After a change in `src`, run `npm run compile` and commit `dist`, because installs from GitHub use it.
