@@ -1,5 +1,5 @@
 // Reads video details and transcripts from the requests YouTube's own app and website make.
-// Copied from the raycast-youtube-transcript repo. Make fixes in both places.
+// Copied from the raycast-youtube-transcript repo, which leaves out the backup routes. Make other fixes in both places.
 /** YouTube refused the request because of this IP address, not because of the video. */
 export class BlockedError extends Error {
 }
@@ -57,7 +57,7 @@ export async function fetchVideo(id) {
         throw new Error(reason || `YouTube refused this video (${status})`);
     const captions = player.captions?.playerCaptionsTracklistRenderer;
     const allTracks = (captions?.captionTracks ?? []).map((track) => ({
-        id: track.vssId ?? `${track.kind ?? ""}.${track.languageCode}`,
+        id: trackId(track),
         language: track.languageCode,
         name: track.name?.simpleText ?? track.name?.runs?.map((run) => run.text).join("") ?? track.languageCode,
         generated: track.kind === "asr",
@@ -86,6 +86,14 @@ export async function fetchVideo(id) {
         tracks,
         defaultTrack: best(defaultTrack),
     };
+}
+/** Gives the download link of each caption track, by track ID. */
+export async function fetchCaptionLinks(id) {
+    const tracks = (await requestPlayer(id)).captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+    return new Map(tracks.flatMap((track) => (track.baseUrl ? [[trackId(track), track.baseUrl]] : [])));
+}
+function trackId(track) {
+    return track.vssId ?? `${track.kind ?? ""}.${track.languageCode}`;
 }
 /** Finds the first language the video has. Regions are ignored, so "en" also matches "en-GB". */
 export function findTrack(video, languages) {
@@ -236,7 +244,7 @@ function srtTime(ms) {
     const pad = (value, length = 2) => String(Math.floor(value)).padStart(length, "0");
     return `${pad(ms / 3600000)}:${pad((ms / 60000) % 60)}:${pad((ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
 }
-async function request(url, init) {
+export async function request(url, init) {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
     if (response.status === 429)
         throw new BlockedError("YouTube is rate limiting your IP address");

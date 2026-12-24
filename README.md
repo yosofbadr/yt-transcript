@@ -7,6 +7,12 @@ npm install -g github:yosofbadr/yt-transcript
 yt-transcript "https://www.youtube.com/watch?v=aircAruvnKk"
 ```
 
+Find where something is said, with links to each moment:
+
+```bash
+yt-transcript "https://www.youtube.com/watch?v=aircAruvnKk" --find "sigmoid"
+```
+
 Run `yt-transcript --help` for timestamps, other languages, SRT and more.
 
 ## Use it with your agent

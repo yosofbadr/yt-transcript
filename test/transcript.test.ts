@@ -7,7 +7,8 @@ import { after, beforeEach, test, type TestContext } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "../src/mcp.ts";
-import { between, firstPart, format, getTranscript, parseTime } from "../src/transcript.ts";
+import { parseCaptions } from "../src/caption-link.ts";
+import { between, firstPart, format, formatMatches, getTranscript, parseTime } from "../src/transcript.ts";
 import { BlockedError } from "../src/youtube.ts";
 
 const ID = "aircAruvnKk";
@@ -89,6 +90,74 @@ test("tells the caller to stop when YouTube blocks the request", async (t) => {
   });
 });
 
+/** Answers like YouTube when "Show transcript" is broken, and counts the caption downloads. */
+function mockBrokenPanel(t: TestContext, status: number, link: () => Response) {
+  let downloads = 0;
+  t.mock.method(globalThis, "fetch", async (input: string | URL) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/get_panel")) return new Response("", { status });
+    if (url.pathname === "/api/timedtext") {
+      downloads++;
+      assert.equal(url.searchParams.get("fmt"), "json3");
+      return link();
+    }
+    const baseUrl = "https://www.youtube.com/api/timedtext?v=x&fmt=srv3";
+    const captionTracks = [{ languageCode: "en", vssId: ".en", name: { simpleText: "English" }, baseUrl }];
+    return Response.json({ captions: { playerCaptionsTracklistRenderer: { captionTracks } } });
+  });
+  return () => downloads;
+}
+
+test("uses the caption link when the transcript panel fails", async (t) => {
+  mockBrokenPanel(t, 500, () => Response.json({ events: [{ tStartMs: 0, dDurationMs: 900, segs: [{ utf8: "hi" }] }] }));
+  assert.deepEqual((await getTranscript(ID)).segments, [{ start: 0, end: 900, text: "hi" }]);
+});
+
+test("does not try the caption link when YouTube blocks the request", async (t) => {
+  const downloads = mockBrokenPanel(t, 429, () => Response.json({}));
+  await assert.rejects(getTranscript(ID), BlockedError);
+  assert.equal(downloads(), 0);
+});
+
+test("reports a block on the caption link, and otherwise the first problem", async (t) => {
+  let status = 429;
+  mockBrokenPanel(t, 500, () => new Response("", { status }));
+  await assert.rejects(getTranscript(ID), BlockedError);
+  status = 404;
+  await assert.rejects(getTranscript(ID), /HTTP 500/);
+});
+
+test("reads caption files, dropping blank lines and overlaps", () => {
+  const events = [
+    { tStartMs: 0, dDurationMs: 5000 },
+    { tStartMs: 100, dDurationMs: 4000, segs: [{ utf8: "two" }, { utf8: " words" }] },
+    { tStartMs: 2000, dDurationMs: 2100, segs: [{ utf8: "\n" }] },
+    { tStartMs: 2100, dDurationMs: 1000, segs: [{ utf8: "next\nline" }] },
+  ];
+  assert.deepEqual(parseCaptions({ events }), [
+    { start: 100, end: 2100, text: "two words" },
+    { start: 2100, end: 3100, text: "next line" },
+  ]);
+  assert.throws(() => parseCaptions({}), /empty/);
+});
+
+test("finds words and links to the moment they are said", async (t) => {
+  mockYouTube(t);
+  const transcript = await getTranscript(ID);
+  assert.match(
+    formatMatches(transcript, "TWO three"),
+    new RegExp(
+      `Other languages: de\n\n1 match for "TWO three"\n\n\\[1:00\\] one two three\nhttps://youtu.be/${ID}\\?t=60$`,
+    ),
+  );
+  assert.match(formatMatches(transcript, "four"), /No matches for "four"$/);
+  assert.throws(() => formatMatches(transcript, " "), /words to find/);
+  assert.deepEqual(JSON.parse(formatMatches(transcript, "three", "json")).matches, [
+    { start: 120, text: "one two three", url: `https://youtu.be/${ID}?t=120` },
+  ]);
+  assert.match(formatMatches(transcript, "e", "text", 60), /\?t=0\n\n\[More matches.*from="120"/);
+});
+
 test("prints each format", async (t) => {
   mockYouTube(t);
   const transcript = await getTranscript(ID);
@@ -148,6 +217,10 @@ test("the MCP server splits a long transcript without losing or repeating lines"
     lines.map((_, i) => i),
   );
 
+  const { text: found } = await call({ video: ID, find: "<299>" });
+  assert.match(found, /1 match for "<299>"/);
+  assert.ok(found.length < 1000);
+
   const failure = await call({ video: "https://example.com" });
   assert.equal(failure.isError, true);
   assert.match(failure.text, /Not a YouTube video link/);
@@ -163,7 +236,13 @@ test("a single line longer than the limit is still returned", async (t) => {
 
 test("the command explains wrong use", () => {
   const run = (...args: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...args], { encoding: "utf8" });
-  const results = [run(), run("--nope"), run("--srt", "--json", ID), run("--from", "soon", ID)];
+  const results = [
+    run(),
+    run("--nope"),
+    run("--srt", "--json", ID),
+    run("--from", "soon", ID),
+    run("--find", "x", "--srt", ID),
+  ];
   for (const { status, stderr } of results) {
     assert.equal(status, 2, stderr);
     assert.match(stderr, /--help/);

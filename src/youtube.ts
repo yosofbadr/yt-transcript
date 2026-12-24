@@ -1,5 +1,5 @@
 // Reads video details and transcripts from the requests YouTube's own app and website make.
-// Copied from the raycast-youtube-transcript repo. Make fixes in both places.
+// Copied from the raycast-youtube-transcript repo, which leaves out the backup routes. Make other fixes in both places.
 
 export type Track = { id: string; language: string; name: string; generated: boolean };
 export type Segment = { start: number; end: number; text: string };
@@ -9,6 +9,7 @@ type CaptionTrack = {
   languageCode: string;
   kind?: string;
   vssId?: string;
+  baseUrl?: string;
   name?: { simpleText?: string; runs?: { text: string }[] };
 };
 type PlayerResponse = {
@@ -91,7 +92,7 @@ export async function fetchVideo(id: string): Promise<Video> {
 
   const captions = player.captions?.playerCaptionsTracklistRenderer;
   const allTracks = (captions?.captionTracks ?? []).map((track): Track => ({
-    id: track.vssId ?? `${track.kind ?? ""}.${track.languageCode}`,
+    id: trackId(track),
     language: track.languageCode,
     name: track.name?.simpleText ?? track.name?.runs?.map((run) => run.text).join("") ?? track.languageCode,
     generated: track.kind === "asr",
@@ -120,6 +121,16 @@ export async function fetchVideo(id: string): Promise<Video> {
     tracks,
     defaultTrack: best(defaultTrack),
   };
+}
+
+/** Gives the download link of each caption track, by track ID. */
+export async function fetchCaptionLinks(id: string): Promise<Map<string, string>> {
+  const tracks = (await requestPlayer(id)).captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  return new Map(tracks.flatMap((track) => (track.baseUrl ? [[trackId(track), track.baseUrl] as const] : [])));
+}
+
+function trackId(track: CaptionTrack): string {
+  return track.vssId ?? `${track.kind ?? ""}.${track.languageCode}`;
 }
 
 /** Finds the first language the video has. Regions are ignored, so "en" also matches "en-GB". */
@@ -287,7 +298,7 @@ function srtTime(ms: number): string {
   return `${pad(ms / 3600000)}:${pad((ms / 60000) % 60)}:${pad((ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
 }
 
-async function request(url: string | URL, init?: RequestInit): Promise<Response> {
+export async function request(url: string | URL, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
   if (response.status === 429) throw new BlockedError("YouTube is rate limiting your IP address");
   if (!response.ok) throw new Error(`YouTube returned HTTP ${response.status}`);

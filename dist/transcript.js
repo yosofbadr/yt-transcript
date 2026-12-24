@@ -3,6 +3,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fetchSegmentsFromLink } from "./caption-link.js";
+import { searchSegments } from "./search.js";
 import { BlockedError, clock, fetchSegments, fetchVideo, findTrack, toSrt, toText, toTimestampedText, videoIdFromInput, } from "./youtube.js";
 const DAY = 24 * 60 * 60 * 1000;
 const SAVED_FOR = 30 * DAY;
@@ -27,7 +29,7 @@ export async function getTranscript(input, languages = [], fresh = false) {
     }
     let segments = transcripts[track.id];
     if (!segments) {
-        segments = await explainBlock(fetchSegments(video, track)).catch((error) => {
+        segments = await explainBlock(download(video, track)).catch((error) => {
             if (error instanceof BlockedError)
                 throw error;
             const others = video.tracks.filter((other) => other !== track);
@@ -39,6 +41,19 @@ export async function getTranscript(input, languages = [], fresh = false) {
     }
     return { video, track, segments };
 }
+async function download(video, track) {
+    try {
+        return await fetchSegments(video, track);
+    }
+    catch (error) {
+        // Another route would only add requests to a block.
+        if (error instanceof BlockedError)
+            throw error;
+        return fetchSegmentsFromLink(video, track).catch((backupError) => {
+            throw backupError instanceof BlockedError ? backupError : error;
+        });
+    }
+}
 /** Keeps the lines between two times, given in milliseconds. */
 export function between(transcript, from = 0, to = Infinity) {
     const segments = transcript.segments.filter(({ start, end }) => end > from && start < to);
@@ -47,32 +62,66 @@ export function between(transcript, from = 0, to = Infinity) {
     }
     return { ...transcript, segments };
 }
-export function format({ video, track, segments }, as) {
-    const url = `https://www.youtube.com/watch?v=${video.id}`;
+export function format(transcript, as) {
+    const { segments } = transcript;
     if (as === "srt")
         return toSrt(segments);
     if (as === "json") {
         return JSON.stringify({
-            id: video.id,
-            url,
-            title: video.title,
-            channel: video.channel,
-            language: track.language,
-            generated: track.generated,
-            languages: video.tracks.map(({ language }) => language),
+            ...details(transcript),
             segments: segments.map(({ start, end, text }) => ({ start: start / 1000, end: end / 1000, text })),
         });
     }
+    return `${header(transcript)}\n\n${as === "timestamps" ? toTimestampedText(segments) : toText(segments)}`;
+}
+/** Finds words in a transcript, and lists each match with its time and a link to that moment. */
+export function formatMatches(transcript, query, as = "text", maxLength = Infinity) {
+    if (!query.trim())
+        throw new Error("Give some words to find");
+    const matches = searchSegments(transcript.segments, query);
+    const link = ({ start }) => `https://youtu.be/${transcript.video.id}?t=${Math.floor(start / 1000)}`;
+    if (as === "json") {
+        return JSON.stringify({
+            ...details(transcript),
+            matches: matches.map((match) => ({ start: match.start / 1000, text: match.text, url: link(match) })),
+        });
+    }
+    const found = matches.length === 1 ? "1 match" : `${matches.length || "No"} matches`;
+    let list = "";
+    for (const match of matches) {
+        const line = `[${clock(match.start)}] ${match.text}\n${link(match)}\n\n`;
+        if (list.length + line.length > maxLength) {
+            list += `[More matches. For the next ones, search again with from="${match.start / 1000}".]`;
+            break;
+        }
+        list += line;
+    }
+    return `${header(transcript)}\n\n${found} for "${query.trim()}"\n\n${list}`.trimEnd();
+}
+function videoUrl(video) {
+    return `https://www.youtube.com/watch?v=${video.id}`;
+}
+function details({ video, track }) {
+    return {
+        id: video.id,
+        url: videoUrl(video),
+        title: video.title,
+        channel: video.channel,
+        language: track.language,
+        generated: track.generated,
+        languages: video.tracks.map(({ language }) => language),
+    };
+}
+function header({ video, track }) {
     const others = video.tracks.filter((other) => other.id !== track.id);
-    const header = [
+    return [
         `# ${video.title}`,
         "",
         `Channel: ${video.channel}`,
-        `Video: ${url}`,
+        `Video: ${videoUrl(video)}`,
         `Captions: ${track.name} [${track.language}]`,
         ...(others.length > 0 ? [`Other languages: ${languageCodes(others)}`] : []),
     ].join("\n");
-    return `${header}\n\n${as === "timestamps" ? toTimestampedText(segments) : toText(segments)}`;
 }
 /** Cuts a transcript to about this many characters. "next" is where the rest starts, in milliseconds. */
 export function firstPart(transcript, maxLength) {
