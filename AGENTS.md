@@ -23,7 +23,9 @@ Keep these rules when you change it:
 
 `extension/test/browser` tries the build in the installed Chrome and Firefox: `node chrome.ts` and `node firefox.ts` after `npm ci` there. Add `--offline` to run against a fake YouTube and send YouTube nothing. `just check` does not run these.
 
-The icons in `extension/icons` are the logo at 16, 32, 48 and 128 pixels. The 128 one has a margin, as `raycast/assets/icon.png` has.
+The icons in `extension/icons` are the logo at 16, 32, 48 and 128 pixels. In the 128 one the artwork is 96 pixels wide with a clear margin, as the Chrome Web Store asks.
+
+`extension/store` holds what the store listings need: `listing.md` with the text and the answers for the privacy forms, the screenshots and the promo tile. `node store-shots.ts` in `extension/test/browser` takes the screenshots again. `just extension-zip` makes the two files to upload.
 
 ## Commands
 

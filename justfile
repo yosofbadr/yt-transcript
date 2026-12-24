@@ -27,6 +27,10 @@ extension-build:
 extension-dev:
     cd extension && npm run dev
 
+# Build the browser extension and zip each build for its store, into extension/dist
+extension-zip:
+    cd extension && npm run zip
+
 # Run every check: the command's types, tests and lint, the Raycast extension's tests, build, types and lint, then the browser extension's types, tests and build
 check:
     npm run typecheck && npm test && npm run lint

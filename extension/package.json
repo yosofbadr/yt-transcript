@@ -8,6 +8,7 @@
   "scripts": {
     "build": "node build.ts",
     "dev": "node build.ts --watch",
+    "zip": "node build.ts && cd dist/chrome && zip -qrX ../yt-transcript-chrome.zip . && cd ../firefox && zip -qrX ../yt-transcript-firefox.zip .",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc"
   },
