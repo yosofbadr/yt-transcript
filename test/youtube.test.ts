@@ -214,3 +214,17 @@ test("tells a block apart from a problem with the video", async (t) => {
   reply = refuse("Sign in to confirm your age");
   await assert.rejects(yt.fetchVideo(ID), (error) => !(error instanceof yt.BlockedError));
 });
+
+test("sends through the replaced transport and skips the video page where it cannot be read", async (t) => {
+  const asked: string[] = [];
+  t.mock.method(yt.transport, "send", async (url: string | URL) => {
+    asked.push(String(url));
+    return new Response("", { status: 403 });
+  });
+  t.mock.method(globalThis, "fetch", async () => assert.fail("fetch was called directly"));
+  yt.transport.readsPages = false;
+  t.after(() => (yt.transport.readsPages = true));
+
+  await assert.rejects(yt.fetchVideo(ID), /HTTP 403/);
+  assert.deepEqual(asked, ["https://www.youtube.com/youtubei/v1/player"]);
+});

@@ -1,8 +1,18 @@
 // Reads video details and transcripts from the requests YouTube's own app and website make.
-// raycast/src/youtube.ts is a copy of this file without the backup routes. Make other fixes in both places.
+// raycast/src/youtube.ts is a copy of this file without the backup routes and without `transport`, which only
+// a browser needs. Make other fixes in both places.
 /** YouTube refused the request because of this IP address, not because of the video. */
 export class BlockedError extends Error {
 }
+/**
+ * How every request is sent. Node uses it as it is. A browser replaces `send`, because YouTube refuses a request
+ * that names another site as its sender, and sets `readsPages` to false, because it cannot read the video page.
+ * web/index.ts does both.
+ */
+export const transport = {
+    send: (url, init) => fetch(url, init),
+    readsPages: true,
+};
 const PLAYER_URL = "https://www.youtube.com/youtubei/v1/player";
 const PANEL_URL = "https://www.youtube.com/youtubei/v1/get_panel";
 const PANEL_ID = "PAmodern_transcript_view";
@@ -47,7 +57,9 @@ export async function fetchVideo(id) {
         if (player.playabilityStatus?.status === "LOGIN_REQUIRED")
             throw new Error("YouTube asked for a sign-in");
     }
-    catch {
+    catch (error) {
+        if (!transport.readsPages)
+            throw error;
         player = await requestPlayerWithPageKey(id);
     }
     const { status, reason } = player.playabilityStatus ?? {};
@@ -173,9 +185,9 @@ async function requestTranscript(videoId, language) {
 }
 /** The protobuf message { 149: { 1: videoId, 3: 1 } }, as YouTube's website sends it. */
 function panelParams(videoId) {
-    const id = Buffer.from(videoId);
-    const message = Buffer.concat([Buffer.from([0x0a, id.length]), id, Buffer.from([0x18, 0x01])]);
-    return Buffer.concat([Buffer.from([0xaa, 0x09, message.length]), message]).toString("base64");
+    // Built as text, one character for each byte, because a browser has no Buffer. A video ID is plain ASCII.
+    const message = `\x0a${String.fromCharCode(videoId.length)}${videoId}\x18\x01`;
+    return btoa(`\xaa\x09${String.fromCharCode(message.length)}${message}`);
 }
 export function parseTranscriptPanel(panel) {
     const sections = panel.content?.engagementPanelSectionListRenderer?.content?.sectionListRenderer?.contents ?? [];
@@ -245,7 +257,7 @@ function srtTime(ms) {
     return `${pad(ms / 3600000)}:${pad((ms / 60000) % 60)}:${pad((ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
 }
 export async function request(url, init) {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
+    const response = await transport.send(url, { ...init, signal: AbortSignal.timeout(15000) });
     if (response.status === 429)
         throw new BlockedError("YouTube is rate limiting your IP address");
     if (!response.ok)
