@@ -12,13 +12,19 @@
   "bin": {
     "yt-transcript": "dist/cli.js"
   },
+  "exports": {
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "default": "./dist/web/index.js"
+    }
+  },
   "files": [
     "dist",
     "skills"
   ],
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p src/web",
     "format": "prettier --write .",
     "lint": "prettier --check . && npm run compile && git diff --exit-code --stat dist",
     "test": "node --test test/*.test.ts",

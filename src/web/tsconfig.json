@@ -1,0 +1,10 @@
+// Checks the browser code with the browser's types and none of Node's, so anything it imports from src/
+// that needs Node fails here.
+{
+  "extends": "../../tsconfig.json",
+  "include": ["."],
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  }
+}

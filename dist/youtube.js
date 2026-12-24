@@ -7,7 +7,7 @@ export class BlockedError extends Error {
 /**
  * How every request is sent. Node uses it as it is. A browser replaces `send`, because YouTube refuses a request
  * that names another site as its sender, and sets `readsPages` to false, because it cannot read the video page.
- * web/index.ts does both.
+ * src/web/index.ts does both for a web page, and extension/src/transport.ts for the browser extension.
  */
 export const transport = {
     send: (url, init) => fetch(url, init),

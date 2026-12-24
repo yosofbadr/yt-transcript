@@ -47,6 +47,22 @@ Then send your agent a link and ask for a summary.
 
 The same transcripts in Raycast, to read, search and copy. The extension is in [raycast/](raycast/README.md).
 
+## In a web page
+
+A page can read a transcript in the visitor's browser, with no server of yours in between.
+
+```ts
+import { getTranscript, toText } from "@yosofbadr/yt-transcript/web";
+
+const { video, segments } = await getTranscript("https://youtu.be/aircAruvnKk");
+console.log(video.title, toText(segments));
+```
+
+YouTube refuses a request that names another site as its sender. So the page sends each request from a hidden frame that has no site of its own. Two things to know:
+
+- A Content Security Policy that blocks inline scripts stops the frame. `getTranscript` then fails after 5 seconds with a `NoAnswerError`.
+- This depends on YouTube answering a sender it cannot name, which it could stop doing.
+
 ## Development
 
 Install [just](https://github.com/casey/just), then:
