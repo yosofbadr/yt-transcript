@@ -9,6 +9,8 @@ const PANEL_ID = "PAmodern_transcript_view";
 const WEB_CLIENT = { clientName: "WEB", clientVersion: "2.20261222.00.00" };
 // Site languages of YouTube that few videos have captions in.
 const RARE_LANGUAGES = ["zu", "is", "sw", "af", "eu"];
+// Enough languages to recognize a wrong one, without sending a request for each of a video's 50.
+const MAX_COMPARED = 5;
 const CONTEXT = { client: { clientName: "ANDROID", clientVersion: "20.10.38", hl: "en" } };
 const VIDEO_ID = /^[\w-]{11}$/;
 /** Returns the video ID in a YouTube link, or undefined if the text is not one. */
@@ -100,9 +102,10 @@ export function findTrack(video, languages) {
  */
 export async function fetchSegments(video, track) {
     // The default captions are what YouTube falls back to, so they need no check. The exception is captions
-    // the uploader named, with an ID like ".en.nP7-2PuUl7o", because YouTube can miss those.
+    // the uploader named, with an ID like ".en.nP7-2PuUl7o", because YouTube sometimes falls back to others.
+    const isDefault = track === video.defaultTrack;
     const named = /\..+\./.test(track.id);
-    const trusted = track === video.defaultTrack && !(named && video.tracks.length > 1);
+    const trusted = isDefault && !(named && video.tracks.length > 1);
     // For a language it cannot match, YouTube returns other captions instead of an error.
     // Asking for one the video lacks shows what those captions are.
     const missing = RARE_LANGUAGES.find((rare) => video.tracks.every((other) => baseLanguage(other.language) !== rare));
@@ -110,10 +113,28 @@ export async function fetchSegments(video, track) {
         requestTranscript(video.id, track.language),
         !trusted && missing ? requestTranscript(video.id, missing) : undefined,
     ]);
-    if (substitute && toText(substitute) === toText(segments)) {
-        throw new Error("YouTube did not return this language");
+    if (!substitute || toText(substitute) !== toText(segments))
+        return segments;
+    // The substitute is usually the default captions, so it is only wrong if it reads like another language's.
+    if (isDefault) {
+        const others = video.tracks.filter((other) => other !== track).slice(0, MAX_COMPARED);
+        const texts = await Promise.all(others.map((other) => requestTranscript(video.id, other.language).catch((error) => {
+            if (error instanceof BlockedError)
+                throw error;
+            return [];
+        })));
+        if (!texts.some((text) => sharesMostWords(text, segments)))
+            return segments;
     }
-    return segments;
+    throw new Error("YouTube did not return this language");
+}
+function sharesMostWords(a, b) {
+    const words = (segments) => new Set(toText(segments)
+        .toLowerCase()
+        .match(/[\p{L}\p{M}]+/gu));
+    const [first, second] = [words(a), words(b)];
+    const shared = [...first].filter((word) => second.has(word)).length;
+    return shared * 2 > Math.min(first.size, second.size);
 }
 function baseLanguage(language) {
     return language.toLowerCase().split("-")[0];
