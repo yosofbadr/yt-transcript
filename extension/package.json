@@ -1,0 +1,20 @@
+{
+  "name": "yt-transcript-extension",
+  "version": "0.1.0",
+  "description": "Read, search and copy what is said in the YouTube video you are watching.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "dev": "node build.ts --watch",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

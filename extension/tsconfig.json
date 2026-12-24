@@ -1,0 +1,17 @@
+{
+  // The files in src import ../../src/youtube.ts and ../../src/search.ts, so this checks those too.
+  "include": ["src", "test/*.ts", "build.ts"],
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "types": ["chrome", "node"]
+  }
+}

@@ -8,6 +8,7 @@ default:
 setup:
     npm ci
     cd raycast && npm ci
+    cd extension && npm ci
 
 # Run the command from source: just dev <link or ID> [options]
 [positional-arguments]
@@ -18,11 +19,20 @@ dev *args:
 raycast-dev:
     cd raycast && npm run dev
 
-# Run every check: the command's types, tests and lint, then the extension's tests, build, types and lint
+# Build the browser extension into extension/dist/chrome and extension/dist/firefox
+extension-build:
+    cd extension && npm run build
+
+# Rebuild the browser extension whenever a source file changes
+extension-dev:
+    cd extension && npm run dev
+
+# Run every check: the command's types, tests and lint, the Raycast extension's tests, build, types and lint, then the browser extension's types, tests and build
 check:
     npm run typecheck && npm test && npm run lint
     # The build comes before the type check, because it writes raycast-env.d.ts.
     cd raycast && node --test test/*.test.ts && npm run build && npm run typecheck && npm run lint
+    cd extension && npm run typecheck && npm test && npm run build
 
 # Push the committed raycast/ folder to the Raycast store fork: just publish-raycast "<commit message>" [branch]
 [positional-arguments]

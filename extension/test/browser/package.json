@@ -1,0 +1,13 @@
+{
+  "name": "yt-transcript-extension-browser-test",
+  "private": true,
+  "type": "module",
+  "description": "Loads the built extension in the Chrome and Firefox installed on this machine and tries it on YouTube.",
+  "scripts": {
+    "chrome": "node chrome.ts",
+    "firefox": "node firefox.ts"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
