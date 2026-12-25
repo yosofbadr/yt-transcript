@@ -2,7 +2,7 @@
 
 # yt-transcript
 
-Get the transcript of a YouTube video, for you or your AI agent. No account or API key needed.
+Get the transcript of a YouTube video, for you or your AI agent. No account or API key needed. Try it in your browser on the [yt-transcript website](https://yt-transcript.yosofbadr.com).
 
 ```bash
 npm install -g github:yosofbadr/yt-transcript
