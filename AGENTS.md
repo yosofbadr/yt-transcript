@@ -33,5 +33,6 @@ Run `just` to list the recipes. Run `just check` before every commit.
 
 ## Publishing
 
-- **Command, MCP server and skill:** people install from GitHub, which runs the committed `dist/`. After a change in `src/`, run `npm run compile` and commit `dist/` with it.
+- **Command and MCP server:** people install `@yosofbadr/yt-transcript` from npm. To release, raise the version in `package.json` and `src/mcp.ts`, run `npm run compile`, commit, then run `npm publish`. The committed `dist/` still serves installs from GitHub, so commit it with every change in `src/`.
+- **Skill:** `npx skills add` reads `skills/` from GitHub, so a push publishes it.
 - **Raycast extension:** the store publishes from the `raycast/extensions` repo. `just publish-raycast "<commit message>"` copies the committed `raycast/` folder there, without `test/`, and pushes it to the fork branch behind the store pull request.

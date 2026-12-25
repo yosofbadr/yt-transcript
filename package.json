@@ -4,7 +4,10 @@
   "description": "Get the transcript of a YouTube video from the command line or an AI agent, with no account or API key.",
   "license": "MIT",
   "author": "Yosof Badr",
-  "repository": "github:yosofbadr/yt-transcript",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yosofbadr/yt-transcript.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -22,6 +25,9 @@
     "dist",
     "skills"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
     "typecheck": "tsc && tsc -p src/web",

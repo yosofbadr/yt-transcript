@@ -17,4 +17,4 @@ This prints the title, channel and caption languages, then the transcript. `yt-t
 - **Accuracy:** captions marked "(auto-generated)" mishear names and technical terms. Correct the obvious ones from the title and context, and tell the user when a quote relies on a doubtful word.
 - **YouTube is blocking requests:** stop, and tell the user to try again later. Cloud machines are blocked more often than home connections.
 
-If the command is not installed, ask the user before running `npm install -g github:yosofbadr/yt-transcript`.
+If the command is not installed, ask the user before running `npm install -g @yosofbadr/yt-transcript`.
