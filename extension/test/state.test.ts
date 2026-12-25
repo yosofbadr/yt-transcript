@@ -6,7 +6,7 @@ import * as panel from "../src/state.ts";
 
 const english: Track = { id: ".en", language: "en", name: "English", generated: false };
 const german: Track = { id: ".de", language: "de", name: "German", generated: false };
-const video: Video = { id: "aircAruvnKk", title: "What is a neural network?", channel: "3Blue1Brown", tracks: [english, german], defaultTrack: english }; // prettier-ignore
+const video: Video = { id: "aircAruvnKk", title: "What is a neural network?", channel: "3Blue1Brown", chapters: [], tracks: [english, german], defaultTrack: english }; // prettier-ignore
 const other: Video = { ...video, id: "_Awz9sOqNbw" };
 const segments: Segment[] = [
   { start: 4000, end: 6000, text: "This is a three." },
@@ -33,12 +33,19 @@ test("finds the line being said", () => {
   assert.equal(panel.activeLine([], 1000), -1);
 });
 
-test("gives the text of each copy action", () => {
+test("gives the text of each copy action, with its source", () => {
+  const source = `# What is a neural network?
+
+Channel: 3Blue1Brown
+Video: https://www.youtube.com/watch?v=aircAruvnKk
+Captions: English [en]
+
+`;
   assert.deepEqual(panel.exportOf("text", video, english, segments), {
-    text: "This is a three. It's sloppily written and rendered at a low resolution.",
+    text: source + "This is a three. It's sloppily written and rendered at a low resolution.",
   });
   assert.deepEqual(panel.exportOf("timestamped", video, english, segments), {
-    text: "[0:04] This is a three.\n[0:06] It's sloppily written\n[0:09] and rendered at a low resolution.",
+    text: source + "[0:04] This is a three.\n[0:06] It's sloppily written\n[0:09] and rendered at a low resolution.",
   });
 });
 
@@ -132,12 +139,20 @@ test("uses the error's own message", () => {
 });
 
 test("lists every line, or the lines a search finds", () => {
-  assert.equal(panel.rows(segments, " "), segments);
+  const chapters = [
+    { start: 0, title: "Three" },
+    { start: 6000, title: "Shapes" },
+  ];
+  assert.deepEqual(panel.sections(segments, chapters, " "), [
+    { title: "Three", rows: segments.slice(0, 1) },
+    { title: "Shapes", rows: segments.slice(1) },
+  ]);
+  const rows = (query: string) => panel.sections(segments, chapters, query).flatMap((section) => section.rows);
   assert.deepEqual(
-    panel.rows(segments, "written and").map((row) => row.start),
+    rows("written and").map((row) => row.start),
     [6000],
   );
-  assert.deepEqual(panel.rows(segments, "nothing"), []);
+  assert.deepEqual(rows("nothing"), []);
 });
 
 test("marks the words a search found", () => {
@@ -150,6 +165,10 @@ test("marks the words a search found", () => {
     { text: "a", marked: true },
     { text: " (b) ", marked: false },
     { text: "a", marked: true },
+  ]);
+  assert.deepEqual(panel.markParts("今日は東京 大学", "東京大学"), [
+    { text: "今日は", marked: false },
+    { text: "東京 大学", marked: true },
   ]);
   assert.deepEqual(panel.markParts("what? no", "what?"), [
     { text: "what?", marked: true },

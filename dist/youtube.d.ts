@@ -9,10 +9,15 @@ export type Segment = {
     end: number;
     text: string;
 };
+export type Chapter = {
+    start: number;
+    title: string;
+};
 export type Video = {
     id: string;
     title: string;
     channel: string;
+    chapters: Chapter[];
     tracks: Track[];
     defaultTrack: Track;
 };
@@ -78,10 +83,23 @@ export declare function findTrack(video: Video, languages: string[]): Track | un
  */
 export declare function fetchSegments(video: Video, track: Track): Promise<Segment[]>;
 export declare function parseTranscriptPanel(panel: TranscriptPanel): Segment[];
+/**
+ * Reads the chapters an uploader lists in the description, one on each line, such as "1:07 Series preview".
+ * As on YouTube, a list counts when it starts at 0:00, its times go up and it has at least three.
+ */
+export declare function parseChapters(description: string): Chapter[];
+/** Splits lines at the chapters. A part of a transcript starts with the chapter it is in. */
+export declare function byChapter(segments: Segment[], chapters: Chapter[]): {
+    title?: string;
+    segments: Segment[];
+}[];
+/** The lines above a transcript that say which video it is from. */
+export declare function describe(video: Video, track: Track): string;
+export declare function videoUrl(video: Video): string;
 /** Joins caption lines into paragraphs, breaking at a pause or at a sentence end once a paragraph is long. */
 export declare function toParagraphs(segments: Segment[]): Segment[];
-export declare function toText(segments: Segment[]): string;
-export declare function toTimestampedText(segments: Segment[]): string;
+export declare function toText(segments: Segment[], chapters?: Chapter[]): string;
+export declare function toTimestampedText(segments: Segment[], chapters?: Chapter[]): string;
 export declare function toSrt(segments: Segment[]): string;
 export declare function clock(ms: number): string;
 export declare function request(url: string | URL, init?: RequestInit): Promise<Response>;

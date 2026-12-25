@@ -23,11 +23,13 @@ export async function getTranscript(input: string, languages: string[] = []): Pr
 }
 
 export { NoAnswerError } from "./frame.ts";
-export { searchSegments } from "../search.ts";
+export { searchPattern, searchSegments } from "../search.ts";
 export type { Match } from "../search.ts";
 export {
   BlockedError,
+  byChapter,
   clock,
+  describe,
   fetchSegments,
   fetchVideo,
   findTrack,
@@ -38,4 +40,4 @@ export {
   videoIdFromInput,
   videoIdFromLink,
 } from "../youtube.ts";
-export type { Segment, Track, Video } from "../youtube.ts";
+export type { Chapter, Segment, Track, Video } from "../youtube.ts";

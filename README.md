@@ -41,7 +41,8 @@ Then send your agent a link and ask for a summary.
 
 ## Good to know
 
-- The video needs captions. Auto-generated ones work.
+- The video needs captions. Auto-generated ones work, and the output says when they are used, because they get some names and terms wrong.
+- When the video's description lists chapters, they show as headings in the text.
 - YouTube doesn't officially support this, so it could stop working.
 - YouTube may block you for a while if you request too many videos.
 

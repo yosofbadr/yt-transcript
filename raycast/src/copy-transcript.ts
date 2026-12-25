@@ -10,7 +10,7 @@ export default async function Command(props: LaunchProps<{ arguments: Arguments.
     if (!id) throw new Error("Copy a YouTube link first, or type one after the command");
     const video = await fetchVideo(id);
     const track = pickTrack(video, preferredLanguages());
-    await Clipboard.copy(toText(await getSegments(video, track)));
+    await Clipboard.copy(toText(await getSegments(video, track), video.chapters));
     await addToHistory(video);
     await showHUD(`Copied transcript: ${video.title} (${track.name})`);
   } catch (error) {

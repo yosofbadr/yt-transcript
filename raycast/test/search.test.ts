@@ -34,6 +34,14 @@ test("treats symbols as text and matches both kinds of apostrophe", () => {
   for (const query of ["-", "\\", "[", "{1}", "^", "|", "&&", "~", "#"]) assert.deepEqual(starts(segments, query), []);
 });
 
+test("finds Japanese and Chinese words that run over two lines", () => {
+  const segments = lines("今日は東京", "大学で講義を", "します。", "東京 大学");
+  for (const query of ["東京大学", "東京 大学"]) assert.deepEqual(starts(segments, query), [0, 3000]);
+  assert.deepEqual(starts(segments, "大学 です"), []);
+  // Other scripts still need the space between words.
+  assert.deepEqual(starts(lines("neural", "network"), "neuralnetwork"), []);
+});
+
 test("shows the words around a match", () => {
   const before = "one two three four five six seven eight nine ten";
   const after = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho";

@@ -88,7 +88,7 @@ test("reads transcript lines and drops blank ones", () => {
 
 const videoWith = (...languages: string[]) => {
   const tracks = languages.map((language) => ({ id: language, language, name: language, generated: false }));
-  return { id: ID, title: "", channel: "", tracks, defaultTrack: tracks[0] };
+  return { id: ID, title: "", channel: "", chapters: [], tracks, defaultTrack: tracks[0] };
 };
 
 test("asks YouTube for the language and rejects a substitute", async (t) => {
@@ -215,4 +215,78 @@ test("tells a block apart from a problem with the video", async (t) => {
   youtube.mock.resetCalls();
   await assert.rejects(yt.fetchVideo(ID), (error) => !(error instanceof yt.BlockedError));
   assert.equal(youtube.mock.callCount(), 1); // A refusal is final.
+});
+
+test("reads the chapters in a description", () => {
+  const chapters = (...lines: string[]) =>
+    yt.parseChapters(lines.join("\n")).map(({ start, title }) => `${start / 1000} ${title}`);
+  assert.deepEqual(
+    chapters(
+      "Recorded at 10:30",
+      "",
+      "0:00 - Introduction",
+      "(1:07) Why it's $5\r",
+      "• 01:02:05 – C++ [part 2]",
+      "Thanks!",
+    ),
+    ["0 Introduction", "67 Why it's $5", "3725 C++ [part 2]"],
+  );
+  assert.deepEqual(chapters("Start (0:00)", "Middle - 5:00", "🎬 9:59 End", "Again 2:00"), [
+    "0 Start",
+    "300 Middle",
+    "599 End",
+  ]);
+  assert.deepEqual(chapters("0:00 - 1:00 One", "1:00–2:00: Two", "[2:00] 3 things"), [
+    "0 One",
+    "60 Two",
+    "120 3 things",
+  ]);
+  // YouTube shows no chapters for these either.
+  assert.deepEqual(chapters("0:00 One", "1:00 Two"), []);
+  assert.deepEqual(chapters("0:30 One", "1:00 Two", "2:00 Three"), []);
+  assert.deepEqual(chapters("0:00", "1:00", "2:00"), []);
+});
+
+test("puts chapters above their lines", () => {
+  const segments = [0, 59.5, 70, 200].map((s) => ({ start: s * 1000, end: s * 1000 + 1000, text: `at ${s}` }));
+  const chapters = [
+    { start: 0, title: "One" },
+    { start: 60_000, title: "Two" },
+    { start: 100_000, title: "Silent" },
+    { start: 150_000, title: "Three" },
+  ];
+  assert.equal(
+    yt.toTimestampedText(segments, chapters),
+    "## One\n\n[0:00] at 0\n\n## Two\n\n[0:59] at 59.5\n[1:10] at 70\n\n## Three\n\n[3:20] at 200",
+  );
+  // A part of a transcript starts with the chapter it is in.
+  assert.equal(yt.toText(segments.slice(2, 3), chapters), "## Two\n\nat 70");
+  assert.equal(yt.toText(segments.slice(2, 3)), "at 70");
+});
+
+test("joins Japanese and Chinese lines without a space", () => {
+  const text = (...lines: string[]) =>
+    yt.toText(lines.map((text, i) => ({ start: i * 1000, end: i * 1000 + 1000, text })));
+  assert.equal(text("今日は東京", "大学で、", "AI の", "講義"), "今日は東京大学で、 AI の講義");
+  assert.equal(text("안녕", "하세요"), "안녕 하세요");
+});
+
+test("says when captions are automatic", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      captions: {
+        playerCaptionsTracklistRenderer: {
+          captionTracks: [
+            { languageCode: "en", kind: "asr", vssId: "a.en", name: { simpleText: "English (auto-generated)" } },
+            { languageCode: "de", kind: "asr", vssId: "a.de", name: { simpleText: "German" } },
+          ],
+        },
+      },
+    }),
+  );
+  const { tracks } = await yt.fetchVideo(ID);
+  assert.deepEqual(
+    tracks.map((track) => track.name),
+    ["English (auto-generated)", "German (auto-generated)"],
+  );
 });

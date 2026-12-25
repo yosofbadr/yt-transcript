@@ -14,7 +14,7 @@ export function createServer() {
     });
     server.registerTool("get_youtube_transcript", {
         title: "Get YouTube transcript",
-        description: "Get what is said in a YouTube video, with its title, channel and caption languages. " +
+        description: "Get what is said in a YouTube video, with its title, channel, chapters and caption languages. " +
             "Use it to summarize, quote or answer questions about a video. " +
             'To find where something is said, use "find", which is much shorter than the whole transcript. ' +
             "Long transcripts come in parts, and each part says how to get the next one.",

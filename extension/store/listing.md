@@ -23,7 +23,8 @@ On any video, press the "Transcript" button at the right edge of the page, or th
 • The line being said is marked, and the list follows the video.
 • Search the transcript and see each place the words are said.
 • Switch between the languages the video has captions in.
-• Copy the text, with or without times.
+• Read by chapter, when the video has chapters.
+• Copy the text, with or without times, under the video's title, channel and link.
 • Download it as an .srt subtitle file.
 
 It works with the captions a video already has, including automatic ones. A video with no captions has no transcript.

@@ -18,5 +18,5 @@ export async function getTranscript(input, languages = []) {
     return { video, track, segments: await fetchSegments(video, track) };
 }
 export { NoAnswerError } from "./frame.js";
-export { searchSegments } from "../search.js";
-export { BlockedError, clock, fetchSegments, fetchVideo, findTrack, toParagraphs, toSrt, toText, toTimestampedText, videoIdFromInput, videoIdFromLink, } from "../youtube.js";
+export { searchPattern, searchSegments } from "../search.js";
+export { BlockedError, byChapter, clock, describe, fetchSegments, fetchVideo, findTrack, toParagraphs, toSrt, toText, toTimestampedText, videoIdFromInput, videoIdFromLink, } from "../youtube.js";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, beforeEach, test, type TestContext } from "node:test";
@@ -28,11 +28,12 @@ function mockYouTube(
     [60, "two"],
     [120, "three"],
   ],
+  shortDescription = "",
 ) {
   return t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (!String(url).includes("get_panel")) {
       return Response.json({
-        videoDetails: { title: "A video", author: "A channel" },
+        videoDetails: { title: "A video", author: "A channel", shortDescription },
         captions: {
           playerCaptionsTracklistRenderer: {
             captionTracks: [
@@ -178,6 +179,28 @@ Other languages: de
   const json = JSON.parse(format(transcript, "json"));
   assert.deepEqual(json.languages, ["en", "de"]);
   assert.deepEqual(json.segments[1], { start: 60, end: 62, text: "two" });
+});
+
+test("prints chapters, and describes automatic captions", async (t) => {
+  mockYouTube(t, undefined, "0:00 Start\n1:00 Middle\n2:00 End");
+  const transcript = await getTranscript(ID);
+  assert.match(format(transcript, "text"), /\n\n## Start\n\none\n\n## Middle\n\ntwo\n\n## End\n\nthree$/);
+  assert.deepEqual(JSON.parse(format(transcript, "json")).chapters[1], { start: 60, title: "Middle" });
+  assert.doesNotMatch(format(transcript, "text"), /may be wrong/);
+  const generated = { ...transcript, track: { ...transcript.track, generated: true } };
+  assert.match(format(generated, "text"), /Captions: English \[en\]\. Names and technical terms may be wrong\.\n/);
+});
+
+test("downloads again when the saved copy is from before chapters", async (t) => {
+  const { mock } = mockYouTube(t);
+  await getTranscript(ID);
+  const path = join(process.env.YT_TRANSCRIPT_CACHE!, `${ID}.json`);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  delete saved.video.chapters;
+  writeFileSync(path, JSON.stringify(saved));
+  const calls = mock.callCount();
+  assert.deepEqual((await getTranscript(ID)).video.chapters, []);
+  assert.equal(mock.callCount(), calls * 2);
 });
 
 test("selects a time range", async (t) => {

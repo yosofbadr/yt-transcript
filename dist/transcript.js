@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fetchSegmentsFromLink } from "./caption-link.js";
 import { searchSegments } from "./search.js";
-import { BlockedError, clock, fetchSegments, fetchVideo, findTrack, toSrt, toText, toTimestampedText, videoIdFromInput, } from "./youtube.js";
+import { BlockedError, clock, describe, fetchSegments, fetchVideo, findTrack, toSrt, toText, toTimestampedText, videoIdFromInput, videoUrl, } from "./youtube.js";
 const DAY = 24 * 60 * 60 * 1000;
 const SAVED_FOR = 30 * DAY;
 const PAUSE_BETWEEN_VIDEOS = 2000;
@@ -63,16 +63,18 @@ export function between(transcript, from = 0, to = Infinity) {
     return { ...transcript, segments };
 }
 export function format(transcript, as) {
-    const { segments } = transcript;
+    const { video, segments } = transcript;
     if (as === "srt")
         return toSrt(segments);
     if (as === "json") {
         return JSON.stringify({
             ...details(transcript),
+            chapters: video.chapters.map(({ start, title }) => ({ start: start / 1000, title })),
             segments: segments.map(({ start, end, text }) => ({ start: start / 1000, end: end / 1000, text })),
         });
     }
-    return `${header(transcript)}\n\n${as === "timestamps" ? toTimestampedText(segments) : toText(segments)}`;
+    const write = as === "timestamps" ? toTimestampedText : toText;
+    return `${header(transcript)}\n\n${write(segments, video.chapters)}`;
 }
 /** Finds words in a transcript, and lists each match with its time and a link to that moment. */
 export function formatMatches(transcript, query, as = "text", maxLength = Infinity) {
@@ -98,9 +100,6 @@ export function formatMatches(transcript, query, as = "text", maxLength = Infini
     }
     return `${header(transcript)}\n\n${found} for "${query.trim()}"\n\n${list}`.trimEnd();
 }
-function videoUrl(video) {
-    return `https://www.youtube.com/watch?v=${video.id}`;
-}
 function details({ video, track }) {
     return {
         id: video.id,
@@ -114,14 +113,7 @@ function details({ video, track }) {
 }
 function header({ video, track }) {
     const others = video.tracks.filter((other) => other.id !== track.id);
-    return [
-        `# ${video.title}`,
-        "",
-        `Channel: ${video.channel}`,
-        `Video: ${videoUrl(video)}`,
-        `Captions: ${track.name} [${track.language}]`,
-        ...(others.length > 0 ? [`Other languages: ${languageCodes(others)}`] : []),
-    ].join("\n");
+    return describe(video, track) + (others.length > 0 ? `\nOther languages: ${languageCodes(others)}` : "");
 }
 /** Cuts a transcript to about this many characters. "next" is where the rest starts, in milliseconds. */
 export function firstPart(transcript, maxLength) {
@@ -152,6 +144,9 @@ async function readSaved(id) {
     try {
         const saved = JSON.parse(await readFile(join(cacheDir(), `${id}.json`), "utf8"));
         if (Date.now() - saved.savedAt > SAVED_FOR)
+            return undefined;
+        // Saved by a version that did not read chapters.
+        if (!saved.video.chapters)
             return undefined;
         // JSON makes a copy of the default track, but it has to be the one in the list.
         const { tracks, defaultTrack } = saved.video;

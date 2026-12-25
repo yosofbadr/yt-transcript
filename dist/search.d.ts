@@ -8,3 +8,5 @@ export type Match = {
  * Searches the joined text, because a phrase often runs over two lines.
  */
 export declare function searchSegments(segments: Segment[], query: string): Match[];
+/** Matches the words of a query, in that order. Undefined when the query is empty. */
+export declare function searchPattern(query: string): RegExp | undefined;

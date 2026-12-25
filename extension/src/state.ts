@@ -1,7 +1,7 @@
 // What the panel knows and how that changes. Nothing here touches the page, so the tests can import it.
-import { searchSegments } from "../../src/search.ts";
-import { BlockedError, toSrt, toText, toTimestampedText } from "../../src/youtube.ts";
-import type { Segment, Track, Video } from "../../src/youtube.ts";
+import { searchPattern, searchSegments } from "../../src/search.ts";
+import { BlockedError, byChapter, describe, toSrt, toText, toTimestampedText } from "../../src/youtube.ts";
+import type { Chapter, Segment, Track, Video } from "../../src/youtube.ts";
 
 export type Transcript =
   | { status: "idle" }
@@ -96,18 +96,16 @@ export function activeLine(segments: Segment[], ms: number): number {
 
 export type Row = { start: number; text: string };
 
-/** The lines to list: every line, or with a search the lines where the words were found, with the text around them. */
-export function rows(segments: Segment[], query: string): Row[] {
-  return query.trim() ? searchSegments(segments, query) : segments;
+/** The lines to list: every line by chapter, or with a search the lines where the words were found, with the text around them. */
+export function sections(segments: Segment[], chapters: Chapter[], query: string): { title?: string; rows: Row[] }[] {
+  if (query.trim()) return [{ rows: searchSegments(segments, query) }];
+  return byChapter(segments, chapters).map(({ title, segments: rows }) => ({ title, rows }));
 }
 
 /** Cuts a text into the parts that match the search and the parts between, in order. */
 export function markParts(text: string, query: string): { text: string; marked: boolean }[] {
-  const words = query.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [{ text, marked: false }];
-  // The same pattern as searchSegments in src/search.ts, which keeps its own to itself.
-  const word = (value: string) => value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/['’]/g, "['’]");
-  const pattern = new RegExp(words.map(word).join("\\s+"), "giu");
+  const pattern = searchPattern(query);
+  if (!pattern) return [{ text, marked: false }];
 
   const parts: { text: string; marked: boolean }[] = [];
   let end = 0;
@@ -129,9 +127,9 @@ export function exportOf(
   track: Track,
   segments: Segment[],
 ): { text: string; fileName?: string } {
-  if (kind === "text") return { text: toText(segments) };
-  if (kind === "timestamped") return { text: toTimestampedText(segments) };
-  return { text: toSrt(segments), fileName: srtFileName(video, track) };
+  if (kind === "srt") return { text: toSrt(segments), fileName: srtFileName(video, track) };
+  const write = kind === "text" ? toText : toTimestampedText;
+  return { text: `${describe(video, track)}\n\n${write(segments, video.chapters)}` };
 }
 
 /** "Title.en.srt", the form video players match to a video file. */

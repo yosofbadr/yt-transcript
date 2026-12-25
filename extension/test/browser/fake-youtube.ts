@@ -20,7 +20,11 @@ const PAGE = `<!doctype html>
 
 const PLAYER = {
   playabilityStatus: { status: "OK" },
-  videoDetails: { title: "Fake: a video / for tests", author: "Nobody" },
+  videoDetails: {
+    title: "Fake: a video / for tests",
+    author: "Nobody",
+    shortDescription: "0:00 Welcome\n1:00 The middle\n2:00 The end",
+  },
   captions: {
     playerCaptionsTracklistRenderer: {
       captionTracks: [

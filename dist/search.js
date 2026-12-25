@@ -5,10 +5,9 @@ const CONTEXT_AFTER = 160;
  * Searches the joined text, because a phrase often runs over two lines.
  */
 export function searchSegments(segments, query) {
-    const words = query.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0)
+    const pattern = searchPattern(query);
+    if (!pattern)
         return [];
-    const pattern = new RegExp(words.map(escapeWord).join("\\s+"), "giu");
     const text = segments.map((segment) => segment.text).join(" ");
     const matches = [];
     let line = 0;
@@ -23,6 +22,17 @@ export function searchSegments(segments, query) {
         matches.push({ start: segments[line].start, text: excerpt(text, index, index + found.length) });
     }
     return matches;
+}
+// Chinese and Japanese put no spaces between words, so a caption line can end in the middle of one.
+const UNSPACED = "[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\uff01-\\uff65]";
+const BETWEEN_UNSPACED = new RegExp(`(?<=${UNSPACED})\\s*(?=${UNSPACED})`, "u");
+/** Matches the words of a query, in that order. Undefined when the query is empty. */
+export function searchPattern(query) {
+    if (!query.trim())
+        return undefined;
+    const parts = query.trim().split(BETWEEN_UNSPACED);
+    const pattern = parts.map((part) => part.split(/\s+/).map(escapeWord).join("\\s+")).join("\\s*");
+    return new RegExp(pattern, "giu");
 }
 function escapeWord(word) {
     return word.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/['’]/g, "['’]");

@@ -25,6 +25,7 @@ import {
 import { searchSegments } from "./search";
 import {
   BlockedError,
+  byChapter,
   clock,
   fetchVideo,
   pickTrack,
@@ -173,7 +174,8 @@ function Transcript({ id, pushed = false }: { id: string; pushed?: boolean }) {
   const segments = transcript.data;
   const error = video.error ?? transcript.error;
   const url = videoUrl(id);
-  const text = segments ? toText(segments) : "";
+  const chapters = video.data?.chapters ?? [];
+  const text = segments ? toText(segments, chapters) : "";
 
   let markdown = video.data ? `# ${escapeMarkdown(video.data.title)}\n\n` : "";
   if (error) {
@@ -181,11 +183,14 @@ function Transcript({ id, pushed = false }: { id: string; pushed?: boolean }) {
     if (error instanceof BlockedError) markdown += " Try again later.";
     else if (video.data && video.data.tracks.length > 1) markdown += " Press `Cmd+L` to choose another language.";
   } else if (segments) {
-    markdown += toParagraphs(segments)
-      .map((p) => {
-        const link = `[${clock(p.start)}](${videoUrl(id, p.start)})`;
-        return showTimestamps ? `${link} ${escapeMarkdown(p.text)}` : escapeMarkdown(p.text);
-      })
+    markdown += byChapter(segments, chapters)
+      .flatMap((chapter) => [
+        ...(chapter.title ? [`## ${escapeMarkdown(chapter.title)}`] : []),
+        ...toParagraphs(chapter.segments).map((p) => {
+          const link = `[${clock(p.start)}](${videoUrl(id, p.start)})`;
+          return showTimestamps ? `${link} ${escapeMarkdown(p.text)}` : escapeMarkdown(p.text);
+        }),
+      ])
       .join("\n\n");
   }
 
@@ -235,7 +240,7 @@ function Transcript({ id, pushed = false }: { id: string; pushed?: boolean }) {
               <Action.CopyToClipboard
                 title="Copy with Timestamps"
                 icon={Icon.Clipboard}
-                content={toTimestampedText(segments)}
+                content={toTimestampedText(segments, chapters)}
                 shortcut={{ modifiers: ["cmd", "shift"], key: "t" }}
               />
               <Action.CopyToClipboard

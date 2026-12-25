@@ -10,7 +10,7 @@ export type Transcript = {
  */
 export declare function getTranscript(input: string, languages?: string[]): Promise<Transcript>;
 export { NoAnswerError } from "./frame.ts";
-export { searchSegments } from "../search.ts";
+export { searchPattern, searchSegments } from "../search.ts";
 export type { Match } from "../search.ts";
-export { BlockedError, clock, fetchSegments, fetchVideo, findTrack, toParagraphs, toSrt, toText, toTimestampedText, videoIdFromInput, videoIdFromLink, } from "../youtube.ts";
-export type { Segment, Track, Video } from "../youtube.ts";
+export { BlockedError, byChapter, clock, describe, fetchSegments, fetchVideo, findTrack, toParagraphs, toSrt, toText, toTimestampedText, videoIdFromInput, videoIdFromLink, } from "../youtube.ts";
+export type { Chapter, Segment, Track, Video } from "../youtube.ts";

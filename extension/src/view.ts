@@ -1,9 +1,9 @@
 // The button and the panel on the page. Everything is built node by node: YouTube forbids setting HTML from
 // text (Trusted Types), and a transcript is text from a stranger.
 import { clock } from "../../src/youtube.ts";
-import type { Segment } from "../../src/youtube.ts";
-import { activeLine, exportOf, markParts, rows } from "./state.ts";
-import type { ExportKind, State } from "./state.ts";
+import type { Chapter, Segment } from "../../src/youtube.ts";
+import { activeLine, exportOf, markParts, sections } from "./state.ts";
+import type { ExportKind, Row, State } from "./state.ts";
 import { styles } from "./styles.ts";
 
 export type Actions = {
@@ -142,14 +142,14 @@ export function createView(actions: Actions): View {
     const nextSegments = ready ? transcript.segments : NO_SEGMENTS;
     if (nextSegments !== segments || next.query !== previous?.query) {
       segments = nextSegments;
-      renderLines(next.query);
+      renderLines(next.query, video?.chapters ?? []);
     }
     retry.hidden = transcript.status !== "error";
     showNote();
   }
 
-  function renderLines(query: string) {
-    lines = rows(segments, query).map((row) => {
+  function renderLines(query: string, chapters: Chapter[]) {
+    const makeLine = (row: Row) => {
       const parts = markParts(row.text, query).map((part) =>
         part.marked ? el("mark", { textContent: part.text }) : part.text,
       );
@@ -161,8 +161,15 @@ export function createView(actions: Actions): View {
       );
       line.dataset.start = String(row.start);
       return line;
-    });
-    list.replaceChildren(...lines.map((line) => el("li", {}, line)));
+    };
+    lines = [];
+    list.replaceChildren();
+    for (const { title, rows } of sections(segments, chapters, query)) {
+      if (title) list.append(el("li", { className: "chapter" }, el("h3", { textContent: title })));
+      const made = rows.map(makeLine);
+      lines.push(...made);
+      list.append(...made.map((line) => el("li", {}, line)));
+    }
     list.scrollTop = 0;
     active = -1;
     setFollowing(true);
@@ -178,6 +185,8 @@ export function createView(actions: Actions): View {
         lines.length === 0
           ? "No line matches"
           : `${lines.length} ${lines.length === 1 ? "line matches" : "lines match"}`;
+    } else if (transcript?.status === "ready" && state?.track?.generated) {
+      note.textContent = "Automatic captions. Names and technical terms may be wrong.";
     } else note.textContent = "";
   }
 

@@ -3,7 +3,15 @@
 
 export type Track = { id: string; language: string; name: string; generated: boolean };
 export type Segment = { start: number; end: number; text: string };
-export type Video = { id: string; title: string; channel: string; tracks: Track[]; defaultTrack: Track };
+export type Chapter = { start: number; title: string };
+export type Video = {
+  id: string;
+  title: string;
+  channel: string;
+  chapters: Chapter[];
+  tracks: Track[];
+  defaultTrack: Track;
+};
 
 type CaptionTrack = {
   languageCode: string;
@@ -13,7 +21,7 @@ type CaptionTrack = {
 };
 type PlayerResponse = {
   playabilityStatus?: { status?: string; reason?: string };
-  videoDetails?: { title?: string; author?: string };
+  videoDetails?: { title?: string; author?: string; shortDescription?: string };
   captions?: {
     playerCaptionsTracklistRenderer?: {
       captionTracks?: CaptionTrack[];
@@ -48,6 +56,14 @@ const RARE_LANGUAGES = ["zu", "is", "sw", "af", "eu"];
 // Enough languages to recognize a wrong one, without sending a request for each of a video's 50.
 const MAX_COMPARED = 5;
 const CONTEXT = { client: { clientName: "ANDROID", clientVersion: "20.10.38", hl: "en" } };
+// A line with a time in it, such as "1:07", or a range, such as "1:07 - 2:30".
+const CHAPTER = /^(.*?)(?<![\d:])((?:\d{1,2}:)?\d{1,3}:\d{2})(?:\s*[-–—]\s*(?:\d{1,2}:)?\d{1,3}:\d{2})?(?!:?\d)(.*)$/;
+// The marks between a chapter's time and its title.
+const EDGES = /^[\s\-–—|:•·.)\]>]+|[\s\-–—|:•·([<]+$/g;
+// Chinese and Japanese put no spaces between words, so a caption line can end in the middle of one.
+const UNSPACED = "[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\uff01-\\uff65]";
+const STARTS_UNSPACED = new RegExp(`^${UNSPACED}`, "u");
+const ENDS_UNSPACED = new RegExp(`${UNSPACED}$`, "u");
 const VIDEO_ID = /^[\w-]{11}$/;
 
 /** Returns the video ID in a YouTube link, or undefined if the text is not one. */
@@ -101,6 +117,10 @@ export async function fetchVideo(id: string): Promise<Video> {
   const tracks = allTracks.filter((track) => track === best(track));
   // "Portuguese (Brazil)" would be a guess when the video also has another Portuguese.
   for (const track of tracks) if (versions(track) > 1) track.name = track.name.replace(/ \(.*\)$/, "");
+  // YouTube's name usually says so already, but not always.
+  for (const track of tracks) {
+    if (track.generated && !/auto-generated/.test(track.name)) track.name += " (auto-generated)";
+  }
   // Dubbed videos list many audio tracks. The original one is the default, and its own captions come first.
   const audio = captions?.audioTracks?.[captions.defaultAudioTrackIndex ?? 0];
   const defaultIndex = audio?.defaultCaptionTrackIndex ?? audio?.captionTrackIndices?.[0] ?? 0;
@@ -110,6 +130,7 @@ export async function fetchVideo(id: string): Promise<Video> {
     id,
     title: player.videoDetails?.title ?? id,
     channel: player.videoDetails?.author ?? "",
+    chapters: parseChapters(player.videoDetails?.shortDescription ?? ""),
     tracks,
     defaultTrack: best(defaultTrack),
   };
@@ -233,6 +254,39 @@ export function parseTranscriptPanel(panel: TranscriptPanel): Segment[] {
   });
 }
 
+/**
+ * Reads the chapters an uploader lists in the description, one on each line, such as "1:07 Series preview".
+ * As on YouTube, a list counts when it starts at 0:00, its times go up and it has at least three.
+ */
+export function parseChapters(description: string): Chapter[] {
+  const chapters: Chapter[] = [];
+  for (const line of description.split(/\r?\n/)) {
+    const [, before, time, after] = line.match(CHAPTER) ?? [];
+    if (!time) continue;
+    const start = time.split(":").reduce((total, part) => total * 60 + Number(part), 0) * 1000;
+    const last = chapters.at(-1);
+    if (last ? start <= last.start : start !== 0) continue;
+    // The title can also come before the time, as in "Series preview (1:07)".
+    const title = [after, before].map((text) => text.replace(EDGES, "")).find((text) => /[\p{L}\p{N}]/u.test(text));
+    if (title) chapters.push({ start, title });
+  }
+  return chapters.length < 3 ? [] : chapters;
+}
+
+/** Splits lines at the chapters. A part of a transcript starts with the chapter it is in. */
+export function byChapter(segments: Segment[], chapters: Chapter[]): { title?: string; segments: Segment[] }[] {
+  const groups: { title?: string; segments: Segment[] }[] = [];
+  let current = -1;
+  for (const segment of segments) {
+    const previous = current;
+    // A chapter's time has whole seconds, so its first line can start just before it.
+    while (chapters[current + 1]?.start < segment.start + 1000) current++;
+    if (groups.length === 0 || current !== previous) groups.push({ title: chapters[current]?.title, segments: [] });
+    groups[groups.length - 1].segments.push(segment);
+  }
+  return groups;
+}
+
 /** Joins caption lines into paragraphs, breaking at a pause or at a sentence end once a paragraph is long. */
 export function toParagraphs(segments: Segment[]): Segment[] {
   const paragraphs: Segment[] = [];
@@ -245,21 +299,32 @@ export function toParagraphs(segments: Segment[]): Segment[] {
       current.text.length > 900;
     if (isBreak) paragraphs.push({ ...segment });
     else {
-      current.text += ` ${segment.text}`;
+      const joined = ENDS_UNSPACED.test(current.text) && STARTS_UNSPACED.test(segment.text);
+      current.text += joined ? segment.text : ` ${segment.text}`;
       current.end = segment.end;
     }
   }
   return paragraphs;
 }
 
-export function toText(segments: Segment[]): string {
-  return toParagraphs(segments)
-    .map((paragraph) => paragraph.text)
-    .join("\n\n");
+export function toText(segments: Segment[], chapters: Chapter[] = []): string {
+  return withHeadings(segments, chapters, (lines) =>
+    toParagraphs(lines)
+      .map((paragraph) => paragraph.text)
+      .join("\n\n"),
+  );
 }
 
-export function toTimestampedText(segments: Segment[]): string {
-  return segments.map((segment) => `[${clock(segment.start)}] ${segment.text}`).join("\n");
+export function toTimestampedText(segments: Segment[], chapters: Chapter[] = []): string {
+  return withHeadings(segments, chapters, (lines) =>
+    lines.map((segment) => `[${clock(segment.start)}] ${segment.text}`).join("\n"),
+  );
+}
+
+function withHeadings(segments: Segment[], chapters: Chapter[], write: (lines: Segment[]) => string): string {
+  return byChapter(segments, chapters)
+    .map(({ title, segments: lines }) => (title ? `## ${title}\n\n${write(lines)}` : write(lines)))
+    .join("\n\n");
 }
 
 export function toSrt(segments: Segment[]): string {

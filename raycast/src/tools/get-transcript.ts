@@ -27,6 +27,6 @@ export default async function tool({ video: link, language, timestamps }: Input)
     channel: video.channel,
     captions: track.name,
     availableLanguages,
-    transcript: timestamps ? toTimestampedText(segments) : toText(segments),
+    transcript: (timestamps ? toTimestampedText : toText)(segments, video.chapters),
   };
 }

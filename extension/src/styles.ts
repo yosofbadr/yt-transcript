@@ -190,6 +190,16 @@ select {
   overflow-y: auto;
   list-style: none;
 }
+.chapter h3 {
+  margin: 0;
+  padding: 16px 8px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.chapter:first-child h3 {
+  padding-top: 8px;
+}
 .line {
   display: flex;
   gap: 12px;
