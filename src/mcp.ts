@@ -12,7 +12,7 @@ const LOGO = "https://raw.githubusercontent.com/yosofbadr/yt-transcript/main/ass
 export function createServer(): McpServer {
   const server = new McpServer({
     name: "yt-transcript",
-    version: "0.1.0",
+    version: "0.2.0",
     icons: [{ src: LOGO, mimeType: "image/png", sizes: ["512x512"] }],
   });
   server.registerTool(
