@@ -10,7 +10,7 @@ This repo holds every way to get a YouTube transcript: the `yt-transcript` comma
 
 ## The browser extension
 
-`extension/` is the Chrome and Firefox extension. One source builds both, into `extension/dist/chrome` and `extension/dist/firefox`. It imports `src/youtube.ts`, `src/search.ts` and `src/caption-link.ts` and does not copy them, so a fix in `src/` reaches it on the next build.
+`extension/` is the Chrome and Firefox extension. People see it as Watchless, the same name as the website. The command, package, MCP server, skill and repo stay `yt-transcript`, and so do the internal names in `extension/`, such as the Firefox add-on ID. One source builds both, into `extension/dist/chrome` and `extension/dist/firefox`. It imports `src/youtube.ts`, `src/search.ts` and `src/caption-link.ts` and does not copy them, so a fix in `src/` reaches it on the next build.
 
 Keep these rules when you change it:
 

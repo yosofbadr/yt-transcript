@@ -2,7 +2,7 @@
 
 # yt-transcript
 
-Get the transcript of a YouTube video, for you or your AI agent. No account or API key needed. Try it in your browser on the [yt-transcript website](https://yt-transcript.yosofbadr.com).
+Get the transcript of a YouTube video, for you or your AI agent. No account or API key needed. Try it in your browser on [Watchless](https://watchless.yosofbadr.com), its website.
 
 ```bash
 npm install -g @yosofbadr/yt-transcript
@@ -51,7 +51,7 @@ The same transcripts in Raycast, to read, search and copy. The extension is in [
 
 ## Browser extension
 
-On a YouTube video, a "Transcript" button at the right edge opens a panel with what is said. Click a line to jump there, search the text, switch language, copy it or download it as `.srt`. The extension asks for no permissions and talks only to YouTube.
+The extension is called Watchless. On a YouTube video, a "Transcript" button at the right edge opens a panel with what is said. Click a line to jump there, search the text, switch language, copy it or download it as `.srt`. It asks for no permissions and talks only to YouTube.
 
 It is not in the Chrome Web Store or on Firefox Add-ons yet. Build it with `just setup` and `just extension-build`, then load it:
 

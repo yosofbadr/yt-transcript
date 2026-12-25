@@ -21,7 +21,8 @@ function manifest(target: Target) {
   const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icons/icon-${size}.png`]));
   return {
     manifest_version: 3,
-    name: "yt-transcript",
+    name: "Watchless: transcripts for YouTube",
+    short_name: "Watchless",
     description,
     version,
     icons,

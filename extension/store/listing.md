@@ -4,7 +4,7 @@ What to put in the Chrome Web Store and Firefox Add-ons forms. `just extension-z
 
 ## Listing
 
-**Name:** yt-transcript. The store takes it from the manifest.
+**Name:** Watchless: transcripts for YouTube. The store takes it from the manifest.
 
 **Short description:** Read, search and copy what is said in the YouTube video you are watching. The store takes it from the manifest.
 
@@ -34,7 +34,7 @@ Private by design:
 • Nothing is collected. The extension talks only to YouTube, and only when you open the panel.
 • Open source: https://github.com/yosofbadr/yt-transcript
 
-The same transcript is available as a command for the terminal and as a tool for AI agents, from the same project.
+The same project has yt-transcript, a command for the terminal and a tool for AI agents.
 
 YouTube is a trademark of Google LLC. This extension is not made or endorsed by YouTube or Google.
 ```
@@ -45,7 +45,7 @@ YouTube is a trademark of Google LLC. This extension is not made or endorsed by 
 - Screenshots, each 1280x800: `1-transcript.png`, `2-search.png` and `3-dark.png` in this folder.
 - Small promo tile, 440x280: `promo-440x280.png` in this folder.
 
-**Homepage and support:** the site once it is live, and https://github.com/yosofbadr/yt-transcript/issues for support.
+**Homepage and support:** https://watchless.yosofbadr.com, and https://github.com/yosofbadr/yt-transcript/issues for support.
 
 ## Chrome Web Store, Privacy tab
 
@@ -67,7 +67,7 @@ The extension adds a "Transcript" button and panel to YouTube video pages. To do
 
 **Data usage:** tick none of the data types. The extension collects no personal data, no browsing history and no page content, and it sends nothing to its maker or to any third party. Then tick the three statements: the data is not sold, not used for purposes unrelated to the single purpose, and not used for creditworthiness or lending.
 
-**Privacy policy URL:** the `/privacy` page of the site, once the site is live.
+**Privacy policy URL:** https://watchless.yosofbadr.com/privacy
 
 ## Firefox Add-ons
 
