@@ -1,10 +1,6 @@
 /**
- * The page that runs inside the hidden frame. It is text, not a function, so a bundler cannot change it.
- *
- * It answers one sender: the first message from the page around it carries a port, and every request comes
- * through that port. It sends only to YouTube's `youtubei` addresses, without cookies and without saying which
- * page asked. The body goes as plain text, because any other type makes the browser ask YouTube for
- * permission first, and YouTube refuses that question.
+ * Inline HTML for the sandboxed relay iframe. Uses `text/plain` to stay a CORS simple request
+ * and sends only to `https://www.youtube.com/youtubei/` without cookies or referrer.
  */
 export const RELAY_PAGE = `<!doctype html><script>
 onmessage = (start) => {

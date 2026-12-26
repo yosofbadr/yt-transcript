@@ -1,8 +1,4 @@
-// Sets how src/youtube.ts sends its requests from the YouTube page. Import this file before any request.
-//
-// YouTube answers only a request whose `Origin` header is `https://www.youtube.com` or `null`. A request from the
-// extension's own background script names the extension as its sender and gets HTTP 403. So the content script
-// sends the requests, as the page would.
+// Runs requests in the content script context so requests originate from the page origin without user cookies.
 import { transport } from "../../src/youtube.ts";
 
 // Firefox gives content scripts `content.fetch`, which sends the request as the page does.

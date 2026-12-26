@@ -60,9 +60,8 @@ type PanelItem = {
 export declare class BlockedError extends Error {
 }
 /**
- * How every request is sent. Node uses it as it is. A browser replaces `send`, because YouTube refuses a request
- * that names another site as its sender, and sets `readsPages` to false, because it cannot read the video page.
- * src/web/index.ts does both for a web page, and extension/src/transport.ts for the browser extension.
+ * Transport hooks for HTTP requests. Browser builds override `send` for CORS compatibility
+ * and set `readsPages` to false when watch-page scraping is unavailable.
  */
 export declare const transport: {
     send: (url: string | URL, init: RequestInit) => Promise<Response>;

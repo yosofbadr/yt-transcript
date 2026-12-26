@@ -25,14 +25,7 @@ Keep these rules when you change it:
 
 The icons in `extension/icons` are the logo at 16, 32, 48 and 128 pixels. In the 128 one the artwork is 96 pixels wide with a clear margin, as the Chrome Web Store asks.
 
-`extension/store` holds what the store listings need: `listing.md` with the text and the answers for the privacy forms, the screenshots and the promo tile. `node store-shots.ts` in `extension/test/browser` takes the screenshots again. `just extension-zip` makes the two files to upload.
-
 ## Commands
 
 Run `just` to list the recipes. Run `just check` before every commit.
-
-## Publishing
-
-- **Command and MCP server:** people install `@yosofbadr/yt-transcript` from npm. To release, raise the version in `package.json` and `src/mcp.ts`, run `npm run compile`, commit, then run `npm publish`. The committed `dist/` still serves installs from GitHub, so commit it with every change in `src/`.
-- **Skill:** `npx skills add` reads `skills/` from GitHub, so a push publishes it.
-- **Raycast extension:** the store publishes from the `raycast/extensions` repo. `just publish-raycast "<commit message>"` copies the committed `raycast/` folder there, without `test/`, and pushes it to the fork branch behind the store pull request.
+Run `npm run compile` after changing `src/` so committed `dist/` stays in sync.

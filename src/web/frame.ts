@@ -1,8 +1,4 @@
-// Sends requests to YouTube from a web page on any site, with no server and no browser extension.
-//
-// YouTube refuses a request that names another site as its sender. A frame with `sandbox="allow-scripts"` has
-// no site of its own, so the browser sends `Origin: null`, which YouTube accepts. The page hands each request
-// to the frame, and the frame hands back the answer.
+// Sandboxed iframe relay with an opaque origin for cross-origin browser requests.
 import { RELAY_PAGE } from "./relay.ts";
 
 type Reply = { id: number; status?: number; text?: string; error?: string };

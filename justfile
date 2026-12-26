@@ -37,8 +37,3 @@ check:
     # The build comes before the type check, because it writes raycast-env.d.ts.
     cd raycast && node --test test/*.test.ts && npm run build && npm run typecheck && npm run lint
     cd extension && npm run typecheck && npm test && npm run build
-
-# Push the committed raycast/ folder to the Raycast store fork: just publish-raycast "<commit message>" [branch]
-[positional-arguments]
-publish-raycast *args:
-    ./scripts/publish-raycast.sh "$@"

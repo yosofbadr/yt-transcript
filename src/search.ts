@@ -1,4 +1,3 @@
-// raycast/src/search.ts is a copy of this file that shows less text around each match. Make fixes in both places.
 import type { Segment } from "./youtube.ts";
 
 export type Match = { start: number; text: string };

@@ -1,5 +1,5 @@
-// Tries the Chrome build on YouTube, in the Chrome installed on this machine: `node chrome.ts`.
-// Chrome runs headless with a new, empty profile. Results go to /tmp/yt-ext-test.
+// Tries the Chrome build on YouTube: `node chrome.ts` (override binary with CHROME_BIN).
+// Chrome runs headless with a new, empty profile. Results go to `OUT`.
 // `node chrome.ts --offline` runs the same checks against fake-youtube.ts and sends YouTube nothing.
 // Add `--by-script` to click by script and not by mouse, as the test does when a dialog of YouTube's covers the page.
 import { mkdtemp, rm } from "node:fs/promises";
@@ -18,7 +18,7 @@ const downloads = await mkdtemp(join(tmpdir(), "yt-ext-downloads-"));
 // Branded Chrome takes an extension only over the debugging pipe, hence `pipe` and `enableExtensions`.
 // With no `userDataDir`, Puppeteer makes a new profile and deletes it at the end.
 const browser = await puppeteer.launch({
-  executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  executablePath: process.env.CHROME_BIN ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true,
   pipe: true,
   enableExtensions: true,

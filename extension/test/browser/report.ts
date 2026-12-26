@@ -1,10 +1,10 @@
-// What both browser tests share: the test video, the place for results, and the list of checks.
 import { appendFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const VIDEO_ID = "_Awz9sOqNbw";
+export const VIDEO_ID = "WZyRbnpGyzQ";
 export const VIDEO_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
-export const OUT = "/tmp/yt-ext-test";
+export const OUT = join(tmpdir(), "yt-ext-test");
 export const EXTENSION = join(import.meta.dirname, "../../dist");
 
 /** One request the extension sent to YouTube, as the browser reported it. */

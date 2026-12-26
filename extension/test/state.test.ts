@@ -7,7 +7,7 @@ import * as panel from "../src/state.ts";
 const english: Track = { id: ".en", language: "en", name: "English", generated: false };
 const german: Track = { id: ".de", language: "de", name: "German", generated: false };
 const video: Video = { id: "aircAruvnKk", title: "What is a neural network?", channel: "3Blue1Brown", chapters: [], tracks: [english, german], defaultTrack: english }; // prettier-ignore
-const other: Video = { ...video, id: "_Awz9sOqNbw" };
+const other: Video = { ...video, id: "WZyRbnpGyzQ" };
 const segments: Segment[] = [
   { start: 4000, end: 6000, text: "This is a three." },
   { start: 6000, end: 9500, text: "It's sloppily written" },

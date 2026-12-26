@@ -1,5 +1,5 @@
-// Tries the Firefox build on YouTube, in the Firefox installed on this machine: `node firefox.ts`.
-// Firefox runs headless with a new, empty profile. Results go to /tmp/yt-ext-test.
+// Tries the Firefox build on YouTube: `node firefox.ts` (override binary with FIREFOX_BIN).
+// Firefox runs headless with a new, empty profile. Results go to `OUT`.
 // `node firefox.ts --offline` runs the same checks against fake-youtube.ts and sends YouTube nothing.
 // Add `--by-script` to click by script and not by mouse, as the test does when a dialog of YouTube's covers the page.
 import { spawn } from "node:child_process";
@@ -15,7 +15,7 @@ import { connectMarionette } from "./marionette.ts";
 import { createReport, EXTENSION, OUT, sleep } from "./report.ts";
 import type { Sent } from "./report.ts";
 
-const FIREFOX = "/Applications/Firefox.app/Contents/MacOS/firefox";
+const FIREFOX = process.env.FIREFOX_BIN ?? "/Applications/Firefox.app/Contents/MacOS/firefox";
 // The ID from the manifest, and the name Firefox gives the toolbar button of an add-on with that ID.
 const ADDON_ID = "yt-transcript@yosofbadr.com";
 const BUTTON_ID = "yt-transcript_yosofbadr_com-browser-action";

@@ -1,13 +1,9 @@
-// Reads video details and transcripts from the requests YouTube's own app and website make.
-// raycast/src/youtube.ts is a copy of this file without the backup routes, without `describe`, and without
-// `transport`, which only a browser needs. Make other fixes in both places.
 /** YouTube refused the request because of this IP address, not because of the video. */
 export class BlockedError extends Error {
 }
 /**
- * How every request is sent. Node uses it as it is. A browser replaces `send`, because YouTube refuses a request
- * that names another site as its sender, and sets `readsPages` to false, because it cannot read the video page.
- * src/web/index.ts does both for a web page, and extension/src/transport.ts for the browser extension.
+ * Transport hooks for HTTP requests. Browser builds override `send` for CORS compatibility
+ * and set `readsPages` to false when watch-page scraping is unavailable.
  */
 export const transport = {
     send: (url, init) => fetch(url, init),
