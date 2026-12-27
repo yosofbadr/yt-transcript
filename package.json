@@ -3,7 +3,26 @@
   "version": "0.2.0",
   "description": "Get the transcript of a YouTube video from the command line or an AI agent, with no account or API key.",
   "license": "MIT",
-  "author": "Yosof Badr",
+  "author": {
+    "name": "Yosof Badr",
+    "url": "https://yosofbadr.com"
+  },
+  "homepage": "https://watchless.yosofbadr.com",
+  "bugs": {
+    "url": "https://github.com/yosofbadr/yt-transcript/issues"
+  },
+  "keywords": [
+    "youtube",
+    "transcript",
+    "captions",
+    "subtitles",
+    "cli",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "watchless",
+    "raycast"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yosofbadr/yt-transcript.git"
