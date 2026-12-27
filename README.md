@@ -77,11 +77,6 @@ YouTube refuses a request that names another site as its sender. So the page sen
 
 ## Development
 
-Install [just](https://github.com/casey/just), then:
+Install [just](https://just.systems), then run `just setup` and `just check` (run `just` to list other recipes). After a change in `src`, run `npm run compile` and commit `dist`, because installs from GitHub use it.
 
-```bash
-just setup
-just check
-```
-
-Run `just` to list the other recipes. After a change in `src`, run `npm run compile` and commit `dist`, because installs from GitHub use it.
+More tools by [Yosof Badr](https://yosofbadr.com).
