@@ -2,6 +2,7 @@
   "name": "@yosofbadr/yt-transcript",
   "version": "0.2.1",
   "description": "Get the transcript of a YouTube video from the command line or an AI agent, with no account or API key.",
+  "mcpName": "io.github.yosofbadr/yt-transcript",
   "license": "MIT",
   "author": {
     "name": "Yosof Badr",
